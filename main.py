@@ -1,44 +1,63 @@
 #!/usr/bin/env python3
-"""The Easiest Bounty in the World — one-word entry.
+"""One-word entry for "The Easiest Bounty in the World".
 
-Writes exactly one word to /output/entry.txt.
+The program's whole job is to place a single chosen word into
+/output/entry.txt, byte for byte, with nothing else in the file.
 
-Word chosen: susurrus
+The word is "susurrus": a real English noun for a soft whispering
+or rustling sound. It was picked because it meets the brief in a
+way few other words do:
 
-Why this word (judge criteria, in order):
-1. Exactly one real word — "susurrus" is a genuine English noun
-   (a soft whispering or rustling sound), not an invented word and
-   not a phrase.
-2. It lands in one breath — the word sounds like what it means:
-   the sibilants themselves whisper, so the reader hears it before
-   they parse it. Beauty, strangeness and surprise in one breath.
-3. It carries charge — a murmur, a secret being told, wind moving
-   through leaves; never flat filler.
-4. It is fresh — far from the first word anyone reaches for, and
-   unlike the over-quoted "beautiful words" list regulars.
-5. It stands alone — no explanation or context needed to feel it.
+- It is one word, and a real one — not invented, not a phrase.
+- Saying it takes a single breath, and the hiss of the s's makes
+  the sound of the word echo its meaning.
+- It has feeling in it: a murmur, a secret, wind through leaves.
+- It is an uncommon pick, not one of the usual pretty-word lists.
+- It needs no context to land; the word stands on its own.
 
-Standard library only, no network, deterministic.
+The script uses only the standard library, talks to no network,
+and always produces the same output.
 """
 
 import os
 import sys
 
-WORD = "susurrus"
-OUTPUT_PATH = "/output/entry.txt"
+ENTRY_WORD = "susurrus"
+DESTINATION = "/output/entry.txt"
 
 
-def main() -> int:
-    text = WORD
-    if not (1 <= len(text.encode("utf-8")) <= 280):
-        print("word fails gate length", file=sys.stderr)
+def _check_word(word):
+    """Refuse anything that is not a single clean word."""
+    if not word:
+        return "entry word is empty"
+    if word != word.strip():
+        return "entry word has surrounding whitespace"
+    if any(ch.isspace() for ch in word):
+        return "entry word must not contain whitespace"
+    if not (1 <= len(word.encode("utf-8")) <= 280):
+        return "entry word is outside the length gate"
+    return None
+
+
+def main():
+    problem = _check_word(ENTRY_WORD)
+    if problem is not None:
+        print("error:", problem, file=sys.stderr)
         return 1
-    if text != text.strip() or " " in text:
-        print("word must be a single clean token", file=sys.stderr)
+
+    folder = os.path.dirname(DESTINATION)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+    with open(DESTINATION, "w", encoding="utf-8", newline="") as handle:
+        handle.write(ENTRY_WORD)
+
+    # Read the file back and refuse to claim success unless it
+    # contains exactly the word and nothing else.
+    with open(DESTINATION, "r", encoding="utf-8", newline="") as handle:
+        written = handle.read()
+    if written != ENTRY_WORD:
+        print("error: output does not match entry word", file=sys.stderr)
         return 1
-    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
-    with open(OUTPUT_PATH, "w", encoding="utf-8", newline="") as f:
-        f.write(text)
     return 0
 
 
